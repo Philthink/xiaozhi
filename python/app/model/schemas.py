@@ -1,7 +1,14 @@
 """Pydantic 请求/响应模型"""
 
-from pydantic import BaseModel, Field
+import re
+from pydantic import BaseModel, ConfigDict, Field
 from typing import List, Optional
+
+
+def _to_camel(name: str) -> str:
+    """snake_case → camelCase 转换，用于 Pydantic alias_generator"""
+    parts = name.split("_")
+    return parts[0] + "".join(p.title() for p in parts[1:])
 
 
 # ========== 请求模型 ==========
@@ -59,6 +66,8 @@ class CorrectionResponse(BaseModel):
 
 class ReviewRuleItem(BaseModel):
     """审核规则项"""
+    model_config = ConfigDict(populate_by_name=True, alias_generator=_to_camel)
+
     rule_id: int
     rule_type: str = Field(..., description="SEMANTIC/FORMULA/SQL")
     config_json: str = Field(..., description="规则配置JSON")
@@ -66,6 +75,8 @@ class ReviewRuleItem(BaseModel):
 
 class ReviewSubmitRequest(BaseModel):
     """提交审核任务请求"""
+    model_config = ConfigDict(populate_by_name=True, alias_generator=_to_camel)
+
     task_id: int
     callback_url: str
     callback_token: str

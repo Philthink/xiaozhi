@@ -58,6 +58,8 @@ correction:
 
 # 审核任务配置
 review:
-  max-concurrent: 4
+  max-concurrent: 4        # Python Worker 并发数
+  max-queue: 40            # 排队队列上限
+  queue-poll-ms: 10000     # 队列轮询间隔(毫秒)
   timeout-minutes: 30
   callback-token: xiaozhi-internal-review-token

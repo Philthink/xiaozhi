@@ -9,6 +9,7 @@ import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 
 /**
@@ -44,6 +45,13 @@ public class ReviewAiClientImpl implements ReviewAiClient {
         log.info("提交审核任务到Python: taskId={}, rules={}, callbackUrl={}",
                 task.getTaskId(), task.getRules().size(), task.getCallbackUrl());
 
+        // 打印请求体确认字段命名（方便调试422）
+        try {
+            String jsonBody = new com.fasterxml.jackson.databind.ObjectMapper()
+                    .writerWithDefaultPrettyPrinter().writeValueAsString(task);
+            log.debug("审核请求JSON: {}", jsonBody);
+        } catch (Exception ignored) {}
+
         try {
             ResponseEntity<String> response = restTemplate.exchange(
                     url, HttpMethod.POST, request, String.class);
@@ -54,8 +62,12 @@ public class ReviewAiClientImpl implements ReviewAiClient {
                 log.error("提交审核任务失败: taskId={}, status={}", task.getTaskId(), response.getStatusCode());
                 throw new BusinessException(ErrorCode.AI_SERVICE_ERROR);
             }
+        } catch (HttpClientErrorException e) {
+            log.error("Python服务返回错误: taskId={}, status={}, body={}",
+                    task.getTaskId(), e.getStatusCode(), e.getResponseBodyAsString(), e);
+            throw new BusinessException(ErrorCode.AI_SERVICE_ERROR);
         } catch (Exception e) {
-            log.error("调用Python审核服务失败: taskId={}, error={}", task.getTaskId(), e.getMessage());
+            log.error("调用Python审核服务失败: taskId={}, error={}", task.getTaskId(), e.getMessage(), e);
             throw new BusinessException(ErrorCode.AI_SERVICE_ERROR);
         }
     }

@@ -35,7 +35,7 @@ public enum ErrorCode {
     // ========== 纠错模块 ==========
     DOC_PARSE_FAILED(5004001, "文档解析失败"),
     DOC_NOT_FOUND(4044001, "文档不存在"),
-    DOC_TASK_BUSY(4294001, "系统繁忙，当前处理中的任务已达上限"),
+    DOC_TASK_BUSY(4294001, "审核队列已满，请稍后重试"),
     DOC_TASK_NOT_READY(4004001, "文档尚未完成AI处理"),
     CORRECTION_NOT_FOUND(4044002, "纠错记录不存在"),
     AI_SERVICE_ERROR(5024001, "AI服务调用失败"),

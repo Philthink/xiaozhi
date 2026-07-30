@@ -34,7 +34,7 @@ public class ReviewRuleController {
     }
 
     @PutMapping("/{id}")
-    public Result<ReviewRuleVO> updateRule(@PathVariable Long id, @Valid @RequestBody ReviewRuleDTO dto) {
+    public Result<ReviewRuleVO> updateRule(@PathVariable(value = "id") Long id, @Valid @RequestBody ReviewRuleDTO dto) {
         return Result.success(reviewRuleService.updateRule(id, dto));
     }
 

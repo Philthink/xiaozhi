@@ -38,9 +38,12 @@
       <template #header><span>审核记录</span></template>
       <el-table :data="tasks" stripe @row-click="goDetail">
         <el-table-column prop="taskName" label="任务名称" min-width="160" />
-        <el-table-column label="状态" width="100" align="center">
+        <el-table-column label="状态" width="140" align="center">
           <template #default="{ row }">
             <el-tag :type="statusType(row.taskStatus)" size="small">{{ statusText(row.taskStatus) }}</el-tag>
+            <span v-if="row.taskStatus === 0 && row.queuePosition" class="queue-pos">
+              第{{ row.queuePosition }}位
+            </span>
           </template>
         </el-table-column>
         <el-table-column label="规则数" prop="totalRules" width="70" align="center" />
@@ -108,7 +111,7 @@ async function handleRetry(id: number) {
 
 function goDetail(row: any) { router.push(`/review/task/${row.id}`) }
 function statusType(s: number) { return s === 0 ? 'info' : s === 1 || s === 2 ? 'warning' : s === 3 ? 'success' : 'danger' }
-function statusText(s: number) { return s === 0 ? '待处理' : s === 1 ? 'PDF处理中' : s === 2 ? 'AI审核中' : s === 3 ? '已完成' : '失败' }
+function statusText(s: number) { return s === 0 ? '排队中' : s === 1 ? '提交中' : s === 2 ? '审核中' : s === 3 ? '已完成' : '失败' }
 </script>
 
 <style scoped>
@@ -124,4 +127,5 @@ function statusText(s: number) { return s === 0 ? '待处理' : s === 1 ? 'PDF�
 .pass { color: #67c23a; font-weight: 600; }
 .fail { color: #e74c3c; font-weight: 600; }
 .warn { color: #e6a23c; font-weight: 600; }
+.queue-pos { font-size: 12px; color: #909399; margin-left: 4px; }
 </style>

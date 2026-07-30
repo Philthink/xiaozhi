@@ -20,6 +20,9 @@ public class ReviewTaskVO {
     private String errorMessage;
     private String createTime;
 
+    /** 排队位置（仅在 status=0 时有意义） */
+    private Integer queuePosition;
+
     /** 待审核文档内容 */
     private String docContent;
 

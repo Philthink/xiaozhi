@@ -17,4 +17,7 @@ public class ReviewTaskListVO {
     private Integer taskStatus;
     private String errorMessage;
     private String createTime;
+
+    /** 排队位置 */
+    private Integer queuePosition;
 }

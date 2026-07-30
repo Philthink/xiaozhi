@@ -41,7 +41,7 @@ public class ReviewTaskController {
      * 提交审核任务到Python
      */
     @PostMapping("/{id}/submit")
-    public Result<Void> submitTask(@PathVariable Long id) {
+    public Result<Void> submitTask(@PathVariable(value = "id") Long id) {
         reviewTaskService.submitTask(id);
         return Result.success("审核任务已提交");
     }
@@ -50,7 +50,7 @@ public class ReviewTaskController {
      * 重新审核失败任务
      */
     @PostMapping("/{id}/retry")
-    public Result<Void> retryTask(@PathVariable Long id) {
+    public Result<Void> retryTask(@PathVariable(value = "id") Long id) {
         reviewTaskService.retryTask(id);
         return Result.success("已重新提交审核");
     }
@@ -68,7 +68,7 @@ public class ReviewTaskController {
      * 任务详情+结果
      */
     @GetMapping("/{id}")
-    public Result<ReviewTaskVO> getTask(@PathVariable Long id) {
+    public Result<ReviewTaskVO> getTask(@PathVariable(value = "id") Long id) {
         Long userId = CurrentUserHolder.getUserId();
         return Result.success(reviewTaskService.getTaskDetail(id, userId));
     }

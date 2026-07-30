@@ -1,11 +1,12 @@
 """
-智能文档审核服务 — Worker Pool + PDF OCR + LLM审核 + 回调
+智能文档审核服务 — 双线程池架构（OCR + Review 分离）
 
 架构：
-1. ReviewWorkerPool: 管理4个并发Worker
-2. PDF OCR: pdfplumber提取文本 → 不足时pytesseract OCR
-3. 三种审核规则：SEMANTIC(语义比对) / FORMULA(公式计算) / SQL(数据库比对)
-4. 完成后通过HTTP回调Java结果接口
+1. OCR 线程池（ocr_workers=4）：仅处理 PDF OCR（pdfplumber/pytesseract），CPU/内存敏感
+2. Review 线程池（review_workers=8）：仅处理 LLM 逐规则审核，网络 I/O 为主
+3. 链式执行：OCR 完成 → 自动提交到 Review 线程池 → 全部完成 → 回调 Java
+
+这样 OCR 不会被 LLM 调用阻塞，LLM 审核也不占用有限的 OCR Worker。
 """
 
 import json
@@ -18,25 +19,31 @@ from uuid import uuid4
 
 import httpx
 
+from app.config import settings
 from app.service.llm_service import LLMService
-from app.utils.prompt_templates import build_correction_messages
 
 logger = logging.getLogger(__name__)
 
 
 class ReviewWorkerPool:
-    """审核Worker池"""
+    """审核Worker池：拆分为 OCR 和 Review 两个线程池"""
 
-    def __init__(self, max_workers: int = 4, max_queue: int = 8):
-        self.max_workers = max_workers
+    def __init__(self, ocr_workers: int = 4, review_workers: int = 8, max_queue: int = 8):
+        self.ocr_workers = ocr_workers
+        self.review_workers = review_workers
         self.max_queue = max_queue
-        self.executor = ThreadPoolExecutor(max_workers=max_workers)
-        self.active_jobs: Dict[str, object] = {}  # job_id -> future
+
+        # 两个独立的线程池
+        self.ocr_executor = ThreadPoolExecutor(max_workers=ocr_workers, thread_name_prefix="ocr")
+        self.review_executor = ThreadPoolExecutor(max_workers=review_workers, thread_name_prefix="review")
+        self.active_jobs: Dict[str, object] = {}  # job_id -> OCR future
         self.llm_service = LLMService()
+
+        logger.info(f"ReviewWorkerPool 初始化: ocr_workers={ocr_workers}, review_workers={review_workers}, max_queue={max_queue}")
 
     def submit_task(self, task_data: dict) -> dict:
         """
-        提交审核任务到Worker池
+        提交审核任务：先 OCR（ocr_executor），完成后自动 Review（review_executor）
 
         Args:
             task_data: {
@@ -51,65 +58,56 @@ class ReviewWorkerPool:
         Returns:
             {"job_id": str, "accepted": bool}
         """
-        # 检查队列是否已满
+        # 检查队列是否已满（活跃的OCR任务数）
         if len(self.active_jobs) >= self.max_queue:
             return {"accepted": False, "reason": "队列已满"}
 
-        # 提交到线程池
         job_id = f"rev_{uuid4().hex[:12]}"
-        future = self.executor.submit(self._process_task, task_data, job_id)
-        self.active_jobs[job_id] = future
 
-        # 完成回调
-        future.add_done_callback(lambda f: self._on_worker_done(job_id, f, task_data))
+        # Step 1: 提交OCR任务（受限 ocr_workers 个线程）
+        ocr_future = self.ocr_executor.submit(self._do_ocr, task_data, job_id)
+        self.active_jobs[job_id] = ocr_future
 
-        logger.info(f"审核任务已提交到Worker: job_id={job_id}, task_id={task_data['task_id']}")
+        # Step 1.5: OCR完成后的回调——自动提交到Review线程池
+        def on_ocr_done(f):
+            try:
+                ref_texts = f.result(timeout=600)  # 最长等10分钟
+                # Step 2: 提交到Review线程池（不限 ocr_workers）
+                review_future = self.review_executor.submit(
+                    self._do_review, task_data, ref_texts, job_id
+                )
+                review_future.add_done_callback(
+                    lambda rf: self._on_worker_done(job_id, rf, task_data)
+                )
+            except Exception as e:
+                logger.error(f"[{job_id}] OCR 阶段失败: {e}")
+                logger.error(traceback.format_exc())
+                # OCR失败时，直接回调Java报告失败
+                self._callback_error(task_data, f"OCR处理失败: {str(e)}")
+                self.active_jobs.pop(job_id, None)
+
+        ocr_future.add_done_callback(on_ocr_done)
+
+        logger.info(f"审核任务已提交: job_id={job_id}, task_id={task_data['task_id']}, ocr_active={len(self.active_jobs)}")
         return {"job_id": job_id, "accepted": True}
 
-    def _process_task(self, task_data: dict, job_id: str) -> List[dict]:
-        """Worker主体：PDF OCR → 逐规则审核"""
-        task_id = task_data["task_id"]
-        logger.info(f"[{job_id}] 开始处理审核任务: task_id={task_id}")
+    # ==================== Step 1: OCR Worker ====================
 
-        # Step 1: PDF OCR（带重试）
-        ref_texts = []
-        if task_data.get("ref_pdf_path"):
-            ref_texts = self._ocr_pdf_with_retry(task_data["ref_pdf_path"], job_id)
+    def _do_ocr(self, task_data: dict, job_id: str) -> List[Dict]:
+        """仅做PDF OCR，返回按页的文本列表"""
+        pdf_path = task_data.get("ref_pdf_path", "")
+        if not pdf_path:
+            logger.info(f"[{job_id}] 无参考PDF，跳过OCR")
+            return []
 
-        # Step 2: 获取Word文本（已经由Java解析好或是文件路径）
-        doc_texts = []
-        for p in task_data.get("doc_paragraphs", []):
-            text = p.get("text", "")
-            if text:
-                doc_texts.append({"index": p.get("index", 0), "text": text})
-
-        # Step 3: 逐条规则审核
-        results = []
-        rules = task_data.get("rules", [])
-        for rule in rules:
-            try:
-                result = self._execute_rule(rule, doc_texts, ref_texts, job_id)
-                results.append(result)
-            except Exception as e:
-                logger.error(f"[{job_id}] 规则执行失败: rule_id={rule['rule_id']}, error={e}")
-                results.append({
-                    "rule_id": rule["rule_id"],
-                    "rule_type": rule["rule_type"],
-                    "rule_name": "",
-                    "result": "NOT_FOUND",
-                    "doc_value": None,
-                    "ref_value": None,
-                    "detail": f"审核异常: {str(e)}",
-                })
-
-        logger.info(f"[{job_id}] 审核完成: {len(results)} 条规则")
-        return results
+        logger.info(f"[{job_id}] 开始PDF OCR: path={pdf_path}")
+        return self._ocr_pdf_with_retry(pdf_path, job_id)
 
     def _ocr_pdf_with_retry(self, pdf_path: str, job_id: str, max_retries: int = 3) -> List[Dict]:
         """PDF OCR with retry"""
         for attempt in range(max_retries):
             try:
-                texts = self._do_ocr(pdf_path)
+                texts = self._do_ocr_internal(pdf_path)
                 if texts:
                     return texts
             except Exception as e:
@@ -119,7 +117,7 @@ class ReviewWorkerPool:
         logger.error(f"[{job_id}] PDF OCR全部重试失败: {pdf_path}")
         return []
 
-    def _do_ocr(self, pdf_path: str) -> List[Dict]:
+    def _do_ocr_internal(self, pdf_path: str) -> List[Dict]:
         """
         PDF OCR策略：
         1. 先用pdfplumber提取文本
@@ -166,6 +164,42 @@ class ReviewWorkerPool:
                 logger.error(f"PDF OCR失败: {e}")
 
         return pages
+
+    # ==================== Step 2: Review Worker ====================
+
+    def _do_review(self, task_data: dict, ref_texts: List[Dict], job_id: str) -> List[dict]:
+        """仅做LLM审核（不涉及OCR），接收OCR结果"""
+        task_id = task_data["task_id"]
+        logger.info(f"[{job_id}] 开始审核: task_id={task_id}, rules={len(task_data.get('rules', []))}")
+
+        # 获取Word段落文本
+        doc_texts = []
+        for p in task_data.get("doc_paragraphs", []):
+            text = p.get("text", "")
+            if text:
+                doc_texts.append({"index": p.get("index", 0), "text": text})
+
+        # 逐规则执行
+        results = []
+        rules = task_data.get("rules", [])
+        for rule in rules:
+            try:
+                result = self._execute_rule(rule, doc_texts, ref_texts, job_id)
+                results.append(result)
+            except Exception as e:
+                logger.error(f"[{job_id}] 规则执行失败: rule_id={rule['rule_id']}, error={e}")
+                results.append({
+                    "rule_id": rule["rule_id"],
+                    "rule_type": rule["rule_type"],
+                    "rule_name": "",
+                    "result": "NOT_FOUND",
+                    "doc_value": None,
+                    "ref_value": None,
+                    "detail": f"审核异常: {str(e)}",
+                })
+
+        logger.info(f"[{job_id}] 审核完成: {len(results)} 条规则")
+        return results
 
     def _execute_rule(self, rule: dict, doc_texts: List[Dict], ref_texts: List[Dict], job_id: str) -> dict:
         """执行单条审核规则"""
@@ -467,11 +501,12 @@ class ReviewWorkerPool:
             "detail": reason,
         }
 
+    # ==================== 回调相关 ====================
+
     def _on_worker_done(self, job_id: str, future, task_data: dict):
-        """Worker完成 → 回调Java"""
+        """Review Worker完成 → 回调Java"""
         try:
             results = future.result()
-            # 调用Java回调接口
             callback_url = task_data.get("callback_url", "")
             callback_token = task_data.get("callback_token", "")
 
@@ -484,15 +519,46 @@ class ReviewWorkerPool:
                 resp = httpx.post(
                     callback_url,
                     json=body,
-                    headers={"X-Internal-Token": callback_token, "Content-Type": "application/json"},
+                    headers={
+                        "X-Internal-Token": callback_token,
+                        "Content-Type": "application/json",
+                    },
                     timeout=30,
                 )
                 logger.info(f"回调Java完成: task_id={task_data['task_id']}, status={resp.status_code}")
+            else:
+                logger.warning(f"无回调URL: task_id={task_data['task_id']}")
         except Exception as e:
             logger.error(f"Worker回调失败: job_id={job_id}, error={traceback.format_exc()}")
         finally:
             self.active_jobs.pop(job_id, None)
 
+    def _callback_error(self, task_data: dict, error_msg: str):
+        """OCR阶段失败时回调Java，让Java标记任务失败"""
+        callback_url = task_data.get("callback_url", "")
+        if not callback_url:
+            return
+        try:
+            resp = httpx.post(
+                callback_url,
+                json={
+                    "task_id": task_data["task_id"],
+                    "status": "failed",
+                    "error_message": error_msg,
+                },
+                headers={
+                    "X-Internal-Token": task_data.get("callback_token", ""),
+                    "Content-Type": "application/json",
+                },
+                timeout=10,
+            )
+            logger.info(f"OCR失败回调Java: task_id={task_data['task_id']}, status={resp.status_code}")
+        except Exception:
+            logger.exception(f"错误回调失败: task_id={task_data.get('task_id')}")
 
-# 全局单例
-worker_pool = ReviewWorkerPool(max_workers=4)
+
+# 全局单例 —— 从配置读取Worker数量
+worker_pool = ReviewWorkerPool(
+    ocr_workers=settings.OCR_WORKERS,
+    review_workers=settings.REVIEW_WORKERS,
+)

@@ -13,7 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.Semaphore;
 
 /**
  * Python回调处理实现
@@ -22,14 +21,14 @@ import java.util.concurrent.Semaphore;
 @Service
 public class ReviewCallbackServiceImpl implements ReviewCallbackService {
 
-    /** 与ReviewTaskService共享的信号量（通过静态引用） */
-    public static final Semaphore REVIEW_SEMAPHORE = new Semaphore(4, true);
-
     @Resource
     private ReviewTaskMapper reviewTaskMapper;
 
     @Resource
     private ReviewResultMapper reviewResultMapper;
+
+    @Resource
+    private ReviewTaskServiceImpl reviewTaskService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -50,10 +49,11 @@ public class ReviewCallbackServiceImpl implements ReviewCallbackService {
         }
 
         if ("failed".equals(dto.getStatus())) {
-            task.setTaskStatus(4); // 失败
+            task.setTaskStatus(4);
             task.setErrorMessage(dto.getErrorMessage());
             reviewTaskMapper.updateById(task);
-            REVIEW_SEMAPHORE.release();
+            // 释放信号量，允许队列继续消费
+            reviewTaskService.releaseSemaphore();
             log.info("审核任务失败: taskId={}, error={}", dto.getTaskId(), dto.getErrorMessage());
             return;
         }
@@ -84,8 +84,7 @@ public class ReviewCallbackServiceImpl implements ReviewCallbackService {
 
             reviewResultMapper.batchInsert(results);
 
-            // 更新任务状态
-            task.setTaskStatus(3); // 已完成
+            task.setTaskStatus(3);
             task.setTotalRules(results.size());
             task.setPassedRules(passed);
             task.setFailedRules(failed);
@@ -99,7 +98,9 @@ public class ReviewCallbackServiceImpl implements ReviewCallbackService {
         }
 
         reviewTaskMapper.updateById(task);
-        REVIEW_SEMAPHORE.release();
+
+        // 释放信号量 + 触发队列消费
+        reviewTaskService.releaseSemaphore();
 
         log.info("审核任务完成: taskId={}, PASS={}, FAIL={}, NOT_FOUND={}",
                 dto.getTaskId(), task.getPassedRules(), task.getFailedRules(), task.getNotFoundRules());

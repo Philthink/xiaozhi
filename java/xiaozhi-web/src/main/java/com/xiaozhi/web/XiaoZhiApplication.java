@@ -3,11 +3,14 @@ package com.xiaozhi.web;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.scheduling.annotation.EnableAsync;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
  * 小智办公助手 - Spring Boot 启动类
  */
+
 @EnableAsync
+@EnableScheduling
 @SpringBootApplication
 public class XiaoZhiApplication {
 

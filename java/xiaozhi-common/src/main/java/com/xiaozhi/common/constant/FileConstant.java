@@ -12,7 +12,8 @@ public interface FileConstant {
 
     /** 允许上传的文件扩展名（第一阶段仅支持docx） */
     Set<String> ALLOWED_EXTENSIONS = Set.of(
-            ".docx"
+            ".docx",
+            ".pdf"
     );
 
     /** 允许的MIME类型 */

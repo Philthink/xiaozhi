@@ -5,6 +5,9 @@
       <h3>{{ task?.taskName || '审核详情' }}</h3>
       <div class="header-stats">
         <el-tag :type="statusType(task?.taskStatus)" size="small">{{ statusText(task?.taskStatus) }}</el-tag>
+        <span v-if="task?.taskStatus === 0 && task?.queuePosition" class="queue-hint">
+          排队中 第{{ task.queuePosition }}位
+        </span>
         <el-tag type="success" size="small" v-if="task?.passedRules">通过 {{ task?.passedRules }}</el-tag>
         <el-tag type="danger" size="small" v-if="task?.failedRules">未通过 {{ task?.failedRules }}</el-tag>
         <el-tag size="small" v-if="task?.notFoundRules">未检测 {{ task?.notFoundRules }}</el-tag>
@@ -56,6 +59,7 @@
               </div>
             </template>
             <div v-else class="empty-text">
+              <template v-if="task?.taskStatus === 0">排队中（第{{ task?.queuePosition || '?' }}位），即将处理...</template>
               <template v-if="task?.taskStatus === 1 || task?.taskStatus === 2">AI审核中，请稍候...</template>
               <template v-else>暂无审核结果</template>
             </div>
@@ -125,6 +129,7 @@ function ruleText(t: string) { return t === 'SEMANTIC' ? '语义' : t === 'FORMU
 }
 .detail-header h3 { flex: 1; margin: 0; font-size: 16px; }
 .header-stats { display: flex; gap: 8px; align-items: center; }
+.queue-hint { font-size: 13px; color: #909399; }
 .detail-body { flex: 1; overflow: hidden; }
 .panel { height: 100%; display: flex; flex-direction: column; background: #fff; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
 .panel-title { padding: 14px 16px; font-weight: 600; border-bottom: 1px solid #ebeef5; flex-shrink: 0; }

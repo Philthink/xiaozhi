@@ -26,6 +26,10 @@ class Settings:
     CHUNK_OVERLAP_SENTENCES: int = int(os.getenv("CHUNK_OVERLAP_SENTENCES", "1"))
     MAX_CONCURRENT_LLM_CALLS: int = int(os.getenv("MAX_CONCURRENT_LLM_CALLS", "3"))
 
+    # Worker Pool 配置
+    OCR_WORKERS: int = int(os.getenv("OCR_WORKERS", "4"))
+    REVIEW_WORKERS: int = int(os.getenv("REVIEW_WORKERS", "8"))
+
     # 请求校验
     MAX_TEXT_LENGTH: int = 50000  # 单文档最大字符数
 

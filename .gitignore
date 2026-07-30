@@ -2,7 +2,7 @@
 *.class
 *.jar
 *.war
-target/
+java/**/target/
 !.mvn/wrapper/maven-wrapper.jar
 
 # Maven
@@ -27,15 +27,15 @@ Thumbs.db
 
 # Node
 node_modules/
-xiaozhi-vue/dist/
-xiaozhi-vue/.vite/
+vue/dist/
+vue/.vite/
 
 # Python
 __pycache__/
 *.pyc
 *.pyo
-xiaozhi-ai-python/.venv/
-xiaozhi-ai-python/venv/
+python/.venv/
+python/venv/
 
 # Env
 .env.local

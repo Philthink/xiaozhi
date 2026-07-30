@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.xiaozhi.web.module.correction.mapper.DocSentenceMapper">
+
+    <!-- 批量插入句子 -->
+    <insert id="batchInsert" parameterType="list" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO doc_sentence (paragraph_id, document_id, sentence_index, content, start_offset, end_offset, char_count)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.paragraphId}, #{item.documentId}, #{item.sentenceIndex},
+             #{item.content}, #{item.startOffset}, #{item.endOffset}, #{item.charCount})
+        </foreach>
+    </insert>
+
+</mapper>

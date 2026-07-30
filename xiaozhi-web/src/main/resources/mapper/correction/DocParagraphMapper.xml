@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.xiaozhi.web.module.correction.mapper.DocParagraphMapper">
+
+    <!-- 批量插入段落 -->
+    <insert id="batchInsert" parameterType="list" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO doc_paragraph (document_id, paragraph_index, content, char_count)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.documentId}, #{item.paragraphIndex}, #{item.content}, #{item.charCount})
+        </foreach>
+    </insert>
+
+</mapper>

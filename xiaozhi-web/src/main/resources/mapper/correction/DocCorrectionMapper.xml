@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.xiaozhi.web.module.correction.mapper.DocCorrectionMapper">
+
+    <!-- 批量插入纠错记录 -->
+    <insert id="batchInsert" parameterType="list" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO doc_correction (
+            document_id, paragraph_id, sentence_id,
+            paragraph_index, sentence_index,
+            offset_start, offset_end,
+            original_text, corrected_text,
+            error_type, confidence, validated, user_decision
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.documentId}, #{item.paragraphId}, #{item.sentenceId},
+             #{item.paragraphIndex}, #{item.sentenceIndex},
+             #{item.offsetStart}, #{item.offsetEnd},
+             #{item.originalText}, #{item.correctedText},
+             #{item.errorType}, #{item.confidence}, #{item.validated}, #{item.userDecision})
+        </foreach>
+    </insert>
+
+</mapper>

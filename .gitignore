@@ -1,0 +1,52 @@
+# Java
+*.class
+*.jar
+*.war
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# Maven
+.mvn/
+
+# IDE
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.settings/
+.project
+.classpath
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Node
+node_modules/
+xiaozhi-vue/dist/
+xiaozhi-vue/.vite/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+xiaozhi-ai-python/.venv/
+xiaozhi-ai-python/venv/
+
+# Env
+.env.local
+.env.*.local
+
+# Logs
+logs/
+*.log
+
+# Uploads
+/data/xiaozhi/files/
+
+# Docker
+docker-data/

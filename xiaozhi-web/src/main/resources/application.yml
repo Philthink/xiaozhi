@@ -1,0 +1,57 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: xiaozhi-web
+  profiles:
+    active: dev
+
+  # 文件上传配置
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 50MB
+      max-request-size: 100MB
+      file-size-threshold: 2KB
+
+  # JSON 序列化
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    default-property-inclusion: non_null
+
+# MyBatis Plus 配置
+mybatis-plus:
+  global-config:
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+  mapper-locations: classpath*:mapper/**/*.xml
+
+# JWT 配置
+jwt:
+  secret: xiaozhi-secret-key-2024-this-is-a-very-long-secret-key-for-jwt
+  expiration: 86400000  # 24小时 (毫秒)
+
+# 文件存储配置
+file:
+  upload:
+    path: /Users/hubosen/Downloads/workspace/files
+
+# AI服务配置
+ai:
+  service:
+    url: http://localhost:8000
+    connect-timeout: 5000
+    read-timeout: 120000  # AI处理可能需要较长时间
+    mock: false           # 设为true启用模拟AI（不依赖Python服务）
+
+# 纠错任务配置
+correction:
+  max-concurrent-tasks: 3

@@ -1,0 +1,32 @@
+/**
+ * 文档纠错模块全局样式
+ */
+
+.correction-error-marker {
+  text-decoration: underline wavy #e74c3c 2px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  background-color: rgba(231, 76, 60, 0.06);
+  border-radius: 2px;
+  padding: 0 2px;
+  transition: background-color 0.2s;
+
+  &:hover {
+    background-color: rgba(231, 76, 60, 0.15);
+  }
+}
+
+.correction-suggest-card {
+  .suggest-original {
+    del {
+      color: #e74c3c;
+    }
+  }
+
+  .suggest-correct {
+    strong {
+      color: #67c23a;
+      font-size: 15px;
+    }
+  }
+}

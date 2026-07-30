@@ -1,0 +1,55 @@
+"""Pydantic 请求/响应模型"""
+
+from pydantic import BaseModel, Field
+from typing import List, Optional
+
+
+# ========== 请求模型 ==========
+
+class ParagraphItem(BaseModel):
+    """段落项"""
+    index: int = Field(..., description="段落序号")
+    text: str = Field(..., description="段落文本")
+
+
+class TaskOptions(BaseModel):
+    """处理选项"""
+    chunk_size: int = Field(default=1000, description="chunk目标大小(字符数)")
+    overlap_sentences: int = Field(default=1, description="chunk间重叠的句子数")
+    language: str = Field(default="zh-CN", description="语言")
+
+
+class CorrectionRequest(BaseModel):
+    """全文档纠错请求"""
+    document_id: str = Field(default="", description="文档ID(透传)")
+    paragraphs: List[ParagraphItem] = Field(..., description="段落列表")
+    options: TaskOptions = Field(default_factory=TaskOptions, description="处理选项")
+
+
+# ========== 响应模型 ==========
+
+class CorrectionItem(BaseModel):
+    """单条纠错结果"""
+    paragraph_index: int = Field(..., description="段落序号")
+    sentence_index: int = Field(..., description="句子序号")
+    offset: int = Field(..., description="错误在句子内的字符偏移")
+    error: str = Field(..., description="错误原文")
+    correct: str = Field(..., description="修正文本")
+    type: str = Field(default="SPELLING", description="错误类型")
+    confidence: float = Field(default=0.0, description="置信度(0-1)")
+    reason: str = Field(default="", description="错误原因")
+
+
+class CorrectionData(BaseModel):
+    """纠错数据"""
+    corrections: List[CorrectionItem] = Field(default_factory=list)
+    chunks_processed: int = Field(default=0, description="处理的chunk数量")
+    llm_calls: int = Field(default=0, description="LLM调用次数")
+    total_time_ms: int = Field(default=0, description="总处理时间(毫秒)")
+
+
+class CorrectionResponse(BaseModel):
+    """全文档纠错响应"""
+    code: int = Field(default=0, description="状态码: 0成功")
+    message: str = Field(default="success", description="提示信息")
+    data: CorrectionData = Field(default_factory=CorrectionData)

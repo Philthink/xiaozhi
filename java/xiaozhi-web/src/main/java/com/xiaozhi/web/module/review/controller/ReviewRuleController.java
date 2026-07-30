@@ -23,7 +23,7 @@ public class ReviewRuleController {
 
     @GetMapping("/list")
     public Result<List<ReviewRuleVO>> listRules(
-            @RequestParam(required = false) Boolean enabledOnly) {
+            @RequestParam(value = "enabledOnly", required = false) Boolean enabledOnly) {
         return Result.success(reviewRuleService.listRules(enabledOnly));
     }
 

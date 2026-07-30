@@ -9,6 +9,7 @@ from fastapi import FastAPI
 
 from app.config import settings
 from app.router.correction import router as correction_router
+from app.router.review import router as review_router
 
 # 日志配置
 logging.basicConfig(
@@ -26,9 +27,7 @@ app = FastAPI(
 
 # 注册路由
 app.include_router(correction_router)
-
-# 预留路由
-# app.include_router(chat_router)
+app.include_router(review_router)
 
 
 @app.get("/health")

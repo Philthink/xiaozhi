@@ -36,6 +36,19 @@ export interface ParagraphVO {
   corrections: CorrectionVO[]
 }
 
+/** 文档列表视图 */
+export interface DocumentListVO {
+  id: number
+  title: string
+  totalParagraphs: number
+  totalCorrections: number
+  acceptedCount: number
+  ignoredCount: number
+  pendingCount: number
+  taskStatus: number
+  createTime: string
+}
+
 /** 文档详情视图 */
 export interface DocumentDetailVO {
   id: number
@@ -53,6 +66,12 @@ export interface DocumentDetailVO {
 
 /** 纠错API */
 export const correctionApi = {
+  /** 获取文档历史列表 */
+  getList(): Promise<ApiResult<DocumentListVO[]>> {
+    return request.get('/correction/list').then(res => res.data)
+  },
+
+  /** 上传并解析文档 */
   /** 上传并解析文档 */
   upload(file: File): Promise<ApiResult<DocumentDetailVO>> {
     const formData = new FormData()

@@ -62,6 +62,27 @@ public class DocumentServiceImpl implements DocumentService {
     private FileUploadConfig fileUploadConfig;
 
     @Override
+    public List<DocumentListVO> listUserDocuments(Long userId) {
+        List<DocDocument> docs = docDocumentMapper.selectList(
+                com.baomidou.mybatisplus.core.toolkit.Wrappers.lambdaQuery(DocDocument.class)
+                        .eq(DocDocument::getUserId, userId)
+                        .orderByDesc(DocDocument::getCreateTime));
+        return docs.stream().map(d -> {
+            DocumentListVO vo = new DocumentListVO();
+            vo.setId(d.getId());
+            vo.setTitle(d.getTitle());
+            vo.setTotalParagraphs(d.getTotalParagraphs());
+            vo.setTotalCorrections(d.getTotalCorrections());
+            vo.setAcceptedCount(d.getAcceptedCount());
+            vo.setIgnoredCount(d.getIgnoredCount());
+            vo.setPendingCount(d.getTotalCorrections() - d.getAcceptedCount() - d.getIgnoredCount());
+            vo.setTaskStatus(d.getTaskStatus());
+            vo.setCreateTime(d.getCreateTime() != null ? d.getCreateTime().toString() : "");
+            return vo;
+        }).collect(Collectors.toList());
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public DocumentDetailVO uploadAndParse(MultipartFile file, Long userId) {
         // 1. 保存文件

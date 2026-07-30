@@ -30,6 +30,37 @@ const router = createRouter({
           component: () => import('@/views/correction/DocCorrectionView.vue'),
           meta: { title: '文档纠错' },
         },
+        {
+          path: '/correction/history',
+          name: 'CorrectionHistory',
+          component: () => import('@/views/correction/CorrectionHistoryView.vue'),
+          meta: { title: '审核历史' },
+        },
+        {
+          path: '/correction/review/:id',
+          name: 'CorrectionReview',
+          component: () => import('@/views/correction/CorrectionReviewView.vue'),
+          meta: { title: '文档审核' },
+        },
+        // ===== 智能审核模块 =====
+        {
+          path: '/review',
+          name: 'Review',
+          component: () => import('@/views/review/ReviewTaskView.vue'),
+          meta: { title: '智能审核' },
+        },
+        {
+          path: '/review/task/:id',
+          name: 'ReviewDetail',
+          component: () => import('@/views/review/ReviewDetailView.vue'),
+          meta: { title: '审核详情' },
+        },
+        {
+          path: '/review/rules',
+          name: 'ReviewRules',
+          component: () => import('@/views/review/RuleConfigView.vue'),
+          meta: { title: '审核规则配置' },
+        },
       ],
     },
   ],

@@ -53,3 +53,33 @@ class CorrectionResponse(BaseModel):
     code: int = Field(default=0, description="状态码: 0成功")
     message: str = Field(default="success", description="提示信息")
     data: CorrectionData = Field(default_factory=CorrectionData)
+
+
+# ========== 审核模块模型 ==========
+
+class ReviewRuleItem(BaseModel):
+    """审核规则项"""
+    rule_id: int
+    rule_type: str = Field(..., description="SEMANTIC/FORMULA/SQL")
+    config_json: str = Field(..., description="规则配置JSON")
+
+
+class ReviewSubmitRequest(BaseModel):
+    """提交审核任务请求"""
+    task_id: int
+    callback_url: str
+    callback_token: str
+    doc_paragraphs: List[dict] = Field(default_factory=list, description="Word段落")
+    ref_pdf_path: str = Field("", description="参考PDF文件路径")
+    rules: List[ReviewRuleItem]
+
+
+class ReviewResultItem(BaseModel):
+    """单条审核结果"""
+    rule_id: int
+    rule_type: str
+    rule_name: str = ""
+    result: str = Field(..., description="PASS/FAIL/NOT_FOUND")
+    doc_value: Optional[str] = None
+    ref_value: Optional[str] = None
+    detail: Optional[str] = None

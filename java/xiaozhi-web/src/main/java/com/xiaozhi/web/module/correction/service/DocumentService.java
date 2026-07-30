@@ -1,13 +1,21 @@
 package com.xiaozhi.web.module.correction.service;
 
 import com.xiaozhi.web.module.correction.vo.DocumentDetailVO;
+import com.xiaozhi.web.module.correction.vo.DocumentListVO;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
 
 /**
  * 文档服务接口
  * 负责Word文档的上传、解析、查询
  */
 public interface DocumentService {
+
+    /**
+     * 获取当前用户的所有文档列表
+     */
+    List<DocumentListVO> listUserDocuments(Long userId);
 
     /**
      * 上传并解析Word文档

@@ -14,10 +14,34 @@
           <el-icon><ChatLineSquare /></el-icon>
           <span>AI 聊天助手</span>
         </el-menu-item>
-        <el-menu-item index="/correction">
-          <el-icon><EditPen /></el-icon>
-          <span>文档纠错</span>
-        </el-menu-item>
+        <el-sub-menu index="/correction">
+          <template #title>
+            <el-icon><EditPen /></el-icon>
+            <span>文档纠错</span>
+          </template>
+          <el-menu-item index="/correction">
+            <el-icon><Upload /></el-icon>
+            <span>在线纠错</span>
+          </el-menu-item>
+          <el-menu-item index="/correction/history">
+            <el-icon><Document /></el-icon>
+            <span>审核历史</span>
+          </el-menu-item>
+        </el-sub-menu>
+        <el-sub-menu index="/review">
+          <template #title>
+            <el-icon><Tickets /></el-icon>
+            <span>智能审核</span>
+          </template>
+          <el-menu-item index="/review">
+            <el-icon><Upload /></el-icon>
+            <span>发起审核</span>
+          </el-menu-item>
+          <el-menu-item index="/review/rules">
+            <el-icon><Setting /></el-icon>
+            <span>规则配置</span>
+          </el-menu-item>
+        </el-sub-menu>
       </el-menu>
 
       <!-- 底部用户信息 -->
@@ -49,7 +73,7 @@
 import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
-import { ChatLineSquare, EditPen } from '@element-plus/icons-vue'
+import { ChatLineSquare, EditPen, Upload, Document, Tickets, Setting } from '@element-plus/icons-vue'
 
 const route = useRoute()
 const router = useRouter()

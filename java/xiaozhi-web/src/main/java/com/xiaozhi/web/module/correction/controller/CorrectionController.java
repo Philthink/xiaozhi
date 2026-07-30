@@ -8,6 +8,7 @@ import com.xiaozhi.web.module.correction.service.CorrectionTaskService;
 import com.xiaozhi.web.module.correction.service.DocumentService;
 import com.xiaozhi.web.module.correction.service.WordExportService;
 import com.xiaozhi.web.module.correction.vo.DocumentDetailVO;
+import com.xiaozhi.web.module.correction.vo.DocumentListVO;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
@@ -39,6 +40,17 @@ public class CorrectionController {
 
     @Resource
     private WordExportService wordExportService;
+
+    /**
+     * 获取当前用户的文档纠错历史列表
+     * GET /api/correction/list
+     */
+    @GetMapping("/list")
+    public Result<java.util.List<DocumentListVO>> listDocuments() {
+        Long userId = CurrentUserHolder.getUserId();
+        java.util.List<DocumentListVO> list = documentService.listUserDocuments(userId);
+        return Result.success(list);
+    }
 
     /**
      * 上传并解析Word文档
